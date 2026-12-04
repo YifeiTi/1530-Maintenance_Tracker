@@ -63,14 +63,16 @@ cd 1530-Maintenance_Tracker
 
 The backend connects to the team's Supabase PostgreSQL database through the DATABASE_URL environment variable. Copy backend/.env.example to backend/.env and replace [YOUR-PASSWORD] with the database password (ask a teammate, or reset it in Supabase under Project Settings, Database). Never commit .env; it is gitignored.
 
-If the direct connection fails on your network (IPv6 only), use the Session pooler connection string instead (Supabase: Connect > Session pooler).
+If the direct connection fails on your network, copy the full Session pooler connection string instead (Supabase: Connect > Session pooler). Direct connections normally require IPv6; the session pooler supports IPv4. The pooler's hostname and username differ from the direct connection, so do not just replace the host. See the [Supabase connection guide](https://supabase.com/docs/guides/database/connecting-to-postgres).
+
+URL-encode special characters in the password (for example, `@` becomes `%40`). The backend always loads `backend/.env`, regardless of the working directory, and an existing `DATABASE_URL` environment variable takes precedence. Restart the backend after changing its configuration. PostgreSQL connections default to `sslmode=require` and a five-second connection timeout.
 
 ### 3. Backend
 
 ```bash
 cd backend
-python3 -m venv venv
-source venv/bin/activate      # Windows: venv\Scripts\activate
+python3 -m venv .venv
+source .venv/bin/activate      # Windows PowerShell: .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
@@ -92,7 +94,8 @@ The frontend forwards `/api/reports` requests to FastAPI at `http://127.0.0.1:80
 - Frontend
   - Open http://localhost:3000 in your browser. You should see the main page of Maintenance Tracker.
 - Database
-  - The Supabase project (Maintenance-Tracker) contains the schema tables: properties, units, profiles, maintenance_requests, request_attachments, request_messages. The backend reads DATABASE_URL from backend/.env; with the backend running, open http://localhost:8000/health/db and you should see {"status":"ok"} if the Supabase connection works (otherwise status is "error" with the exception name).
+  - The Supabase project (Maintenance-Tracker) contains the schema tables: properties, units, profiles, maintenance_requests, request_attachments, request_messages. With the backend running, open http://localhost:8000/health/db. A successful `SELECT 1` returns HTTP 200 and `{"status":"ok"}`. Missing/invalid configuration or a database failure returns HTTP 503 and `{"status":"error","detail":"..."}`. `/health` only checks whether FastAPI runs; `/health/db` checks connectivity, not the application schema.
+  - If configuration is missing, set `DATABASE_URL` in `backend/.env`. If the direct hostname cannot resolve or connect, use the session pooler URI from Supabase Connect. If that also fails, check the project is active, the database password is correct, and network restrictions allow this machine. Report endpoints return a readable HTTP 503 when database configuration or queries fail; raw database exceptions are not sent to the browser.
 
 ### Tests
 
@@ -100,6 +103,16 @@ The frontend forwards `/api/reports` requests to FastAPI at `http://127.0.0.1:80
 cd backend
 pytest
 ```
+
+To also verify the report API against the Supabase database configured in `backend/.env`, run the opt-in integration tests from `backend`:
+
+```powershell
+$env:RUN_SUPABASE_TESTS = '1'
+.\.venv\Scripts\python.exe -B -m pytest
+Remove-Item Env:RUN_SUPABASE_TESTS
+```
+
+On macOS/Linux, use `RUN_SUPABASE_TESTS=1 .venv/bin/python -B -m pytest`. The integration tests create synthetic property, unit, tenant, and report records within a transaction, exercise the API through FastAPI's test client, roll back the transaction, and verify the records were not persisted. They cover report creation, unit filtering, details, status/note updates, resolved-report filtering, input validation, and missing records. Without the opt-in variable, these live tests are skipped.
 
 ## Features
 
