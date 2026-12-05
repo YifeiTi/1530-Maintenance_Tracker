@@ -1,4 +1,6 @@
 fastapi
+# 1.46.0 breaks FastAPI's get_logger call; upstream restores compatibility in 1.46.1.
+opentelemetry-api!=1.46.0
 uvicorn
 sqlalchemy
 psycopg2-binary

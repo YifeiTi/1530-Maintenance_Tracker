@@ -2,7 +2,7 @@ from uuid import UUID
 
 from sqlalchemy import text
 
-from app.db import engine
+from app.db import get_engine
 
 
 def create_report(title: str, description: str, unit_id: UUID, tenant_id: UUID):
@@ -12,8 +12,7 @@ def create_report(title: str, description: str, unit_id: UUID, tenant_id: UUID):
         raise ValueError("Title is required")
     if not description:
         raise ValueError("Description is required")
-    if engine is None:
-        raise RuntimeError("DATABASE_URL is not set. See backend/.env.example")
+    engine = get_engine()
 
     with engine.begin() as conn:
         row = (
@@ -40,8 +39,7 @@ def create_report(title: str, description: str, unit_id: UUID, tenant_id: UUID):
 
 
 def update_report(report_id: UUID, status: str | None, planned_fix_note: str | None):
-    if engine is None:
-        raise RuntimeError("DATABASE_URL is not set. See backend/.env.example")
+    engine = get_engine()
 
     with engine.begin() as conn:
         row = (
@@ -70,10 +68,9 @@ def update_report(report_id: UUID, status: str | None, planned_fix_note: str | N
     return dict(row)
 
 
-def list_active_reports(unit_id: str):
-    if engine is None:
-        raise RuntimeError("DATABASE_URL is not set. See backend/.env.example")
-    
+def list_active_reports(unit_id: UUID):
+    engine = get_engine()
+
     with engine.connect() as conn:
         rows = (
             conn.execute(
@@ -84,7 +81,7 @@ def list_active_reports(unit_id: str):
                     WHERE unit_id = :unit_id AND status <> 'resolved'
                     ORDER BY created_at DESC
                     """
-                ), {"unit_id": unit_id},
+                ), {"unit_id": str(unit_id)},
             )
             .mappings()
             .all()
@@ -92,8 +89,7 @@ def list_active_reports(unit_id: str):
     return [dict(r) for r in rows]
 
 def get_report_by_id(report_id: UUID):
-    if engine is None:
-        raise RuntimeError("DATABASE_URL is not set. See backend/.env.example")
+    engine = get_engine()
 
     with engine.connect() as conn:
         row = (
