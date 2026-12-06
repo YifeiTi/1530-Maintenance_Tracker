@@ -148,6 +148,9 @@ The endpoint returns `403` for other roles or a missing role header, `422` for a
 - FastAPI backend starts and the `/health` endpoint responds.
 - `POST /reports` creates an open maintenance report.
 - `GET /reports` returns a unit's active reports.
+- `GET /reports/{report_id}` retrieves individual report details, title, description, status, submission date, and planned fix.
+- Landlords can update report statuses and planned fix notes through the API.
+- Reports persist in Supabase after refreshing the frontend.
 - Next.js frontend submits reports, loads active reports, and opens report details through the existing backend APIs.
 - Supabase project is set up with the initial database schema.
 - Backend connects to Supabase through the session pooler (/health/db).
@@ -156,6 +159,7 @@ The endpoint returns `403` for other roles or a missing role header, `422` for a
 
 - Login and server-enforced unit/property access, notifications, request chat, attachments, and complete status-history preservation.
 - Landlord updates are available through the API; there is no landlord update form yet.
+- GET /reports currently returns report descriptions instead of titles; individual report details still include the title.
 
 ## Frontend verification
 
@@ -179,5 +183,6 @@ Generative AI was used by some team members this sprint for coding, debugging, a
 | Yifei Tian | ChatGPT was used for coding, debugging, and making a good prompt for Codex for issues that needed resolving. | Codex made a patch endpoint so landlords are able to modify entries of reports' statuses. It also helped debug the Supabase connection and test to see if the connection was working. Transcript: https://chatgpt.com/share/6b0116ea-3ae0-83ea-b5ae-83d4c4524022 |
 | Akshay Ramkumar | Frontend tests and web layout. | Prompts not yet listed. |
 | Edward Cho | Assistance with writing tests for GET /reports only. | To get help create a pytest test for the GET /reports endpoint. |
+| Dylan Do | ChatGPT was used to make a checklist of tests. | Create a checklist for testing this entire cloned repo. |
 
 The prompts above are as originally written. Some were written before POST /reports was fixed to match the Supabase schema, so they mention the old status "Submitted" and a submitted_at column. The database now uses the statuses open, in_progress, and resolved, and the timestamp column is created_at.
