@@ -34,13 +34,12 @@ Members: Yifei Tian, Bakhtiyor Alimov, Dylan Do, Edward Cho, Akshay Ramkumar
 | ---------------------------- | ------------------------------- | -------------------------------------------------- | ----------- |
 | `frontend/`                  | User Interface                  | Tenant Dashboard, Landlord Dashboard               | Running     |
 | `backend/app/auth/`          | Authentication & Access Control | Login, Unit/Property Access                        | Placeholder |
-| `backend/app/requests/`      | Request Management              | Request Manager, Status Manager                    | In progress |
-| `backend/app/reports/`       | Report Data                     | Maintenance Request, Report History                | In progress |
+| `backend/app/reports/`       | Request Management and Report Data | Report routes (`routes.py`), report queries (`store.py`) | In progress |
 | `backend/app/notifications/` | Notification                    | New Report Notification, Report Seen Notification  | Placeholder |
 | `backend/app/attachments/`   | Attachments & Report Chat       | Photo Attachment, Request Chat                     | Placeholder |
 | `docs/`                      | N/A                             | Subsystem-decomposition, deployment-diagram images | N/A         |
 
-`backend/app/main.py` is the FastAPI entry point. Report endpoints are in `backend/app/requests/routes.py`, and database queries are in `backend/app/reports/store.py`. The other subsystem folders are still placeholders.
+`backend/app/main.py` is the FastAPI entry point. Report endpoints are in `backend/app/reports/routes.py`, and database queries are in `backend/app/reports/store.py`. The other subsystem folders are still placeholders.
 
 ## Prerequisites
 
