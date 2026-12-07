@@ -18,30 +18,6 @@ Members: Yifei Tian, Bakhtiyor Alimov, Dylan Do, Edward Cho, Akshay Ramkumar
 | Database                | PostgreSQL, Supabase | We want to host our database so our team can access and see data without having to configure a separate database.                     |
 | APIs / External Service | FastAPI              | FastAPI will allow us to practice making endpoints and will be easy to divide up services for team members.                           |
 
-## Architecture
-
-### Subsystem Decomposition
-
-![Subsystem Decomposition](docs/subsystem-decomposition.png)
-
-### Deployment Diagram
-
-![Deployment Diagram](docs/deployment-diagram.png)
-
-### Folder Structure
-
-| Folder                       | Subsystem                       | Component                                          | Status      |
-| ---------------------------- | ------------------------------- | -------------------------------------------------- | ----------- |
-| `frontend/`                  | User Interface                  | Tenant Dashboard, Landlord Dashboard               | Running     |
-| `backend/app/auth/`          | Authentication & Access Control | Login, Unit/Property Access                        | Placeholder |
-| `backend/app/requests/`      | Request Management              | Request Manager, Status Manager                    | In progress |
-| `backend/app/reports/`       | Report Data                     | Maintenance Request, Report History                | In progress |
-| `backend/app/notifications/` | Notification                    | New Report Notification, Report Seen Notification  | Placeholder |
-| `backend/app/attachments/`   | Attachments & Report Chat       | Photo Attachment, Request Chat                     | Placeholder |
-| `docs/`                      | N/A                             | Subsystem-decomposition, deployment-diagram images | N/A         |
-
-`backend/app/main.py` is the FastAPI entry point. Report endpoints are in `backend/app/requests/routes.py`, and database queries are in `backend/app/reports/store.py`. The other subsystem folders are still placeholders.
-
 ## Prerequisites
 
 - Python 3.12.4 (tested)
@@ -89,88 +65,19 @@ The frontend forwards `/api/reports` requests to FastAPI at `http://127.0.0.1:80
 
 ## How to Check That It Works
 
-- Backend
-  - Open http://localhost:8000/health in your browser. `{"status":"ok"}`
-- Frontend
-  - Open http://localhost:3000 in your browser. You should see the main page of Maintenance Tracker.
-- Database
-  - The Supabase project (Maintenance-Tracker) contains the schema tables: properties, units, profiles, maintenance_requests, request_attachments, request_messages. With the backend running, open http://localhost:8000/health/db. A successful `SELECT 1` returns HTTP 200 and `{"status":"ok"}`. Missing/invalid configuration or a database failure returns HTTP 503 and `{"status":"error","detail":"..."}`. `/health` only checks whether FastAPI runs; `/health/db` checks connectivity, not the application schema.
-  - If configuration is missing, set `DATABASE_URL` in `backend/.env`. If the direct hostname cannot resolve or connect, use the session pooler URI from Supabase Connect. If that also fails, check the project is active, the database password is correct, and network restrictions allow this machine. Report endpoints return a readable HTTP 503 when database configuration or queries fail; raw database exceptions are not sent to the browser.
+- Backend: open http://localhost:8000/health and you should see `{"status":"ok"}`.
+- Frontend: open http://localhost:3000 and you should see the main page of Maintenance Tracker.
+- Database: open http://localhost:8000/health/db. `{"status":"ok"}` means the backend can reach Supabase. If it fails, check that `DATABASE_URL` is set in `backend/.env`. If the direct connection doesn't work, use the session pooler URI from Supabase Connect.
 
-### Tests
+## Team Contributions
 
-```bash
-cd backend
-pytest
-```
-
-To also verify the report API against the Supabase database configured in `backend/.env`, run the opt-in integration tests from `backend`:
-
-```powershell
-$env:RUN_SUPABASE_TESTS = '1'
-.\.venv\Scripts\python.exe -B -m pytest
-Remove-Item Env:RUN_SUPABASE_TESTS
-```
-
-On macOS/Linux, use `RUN_SUPABASE_TESTS=1 .venv/bin/python -B -m pytest`. The integration tests create synthetic property, unit, tenant, and report records within a transaction, exercise the API through FastAPI's test client, roll back the transaction, and verify the records were not persisted. They cover report creation, unit filtering, details, status/note updates, resolved-report filtering, input validation, and missing records. Without the opt-in variable, these live tests are skipped.
-
-## Features
-
-### Report screens
-
-At http://localhost:3000, enter an existing test unit UUID and tenant UUID. Select **Load active reports** to list that unit’s active issues. Enter a title and description and select **Submit report**; after a successful API response, the form clears and the active list refreshes. Open a list item to read its latest status, submission date, and planned fix. Blank fields are rejected and failed requests show an error; a failed submission keeps the entered text.
-
-To create a tenant profile, enter an existing test unit UUID and a full name, then select **Create tenant profile**. The frontend fills the tenant UUID with the ID returned by `POST /profiles`.
-
-To update a report from the frontend, open it and select **Landlord demo mode**. Change the status, edit the planned fix note, or do both, then select **Save update**. The active list refreshes and hides resolved reports. Landlord demo mode sends the existing role header and is for local testing only.
-
-The database uses `open`, `in_progress`, and `resolved`. The UI displays these as Submitted, In progress, and Resolved without changing API/database values. The list endpoint does not return a title, so the list uses the description as its link label.
-
-**Current limit:** manually entered UUIDs are test context, not login. The backend does not yet enforce unit membership, and the landlord role header remains a placeholder. Do not use this prototype with private tenant data. These stories remain partial until US1 is implemented. Chat, attachments, notifications, and status-history preservation are not added by this PR.
-
-### Submit a maintenance report
-
-Send `POST /reports` with `title`, `description`, `unit_id`, and `tenant_id`. Use UUIDs for both IDs. Blank titles and descriptions are rejected. A saved report starts with status `open`, and its `submitted_at` response field comes from the database's `created_at`. With the backend running, try it at http://localhost:8000/docs.
-
-### View active reports
-Send `GET /reports?unit_id=<unit uuid>` to get every active report for a unit (any status except resolved), newest first. Try it at http://localhost:8000/docs under `GET /reports`.
-
-### Update a report as a landlord
-
-Run this once in the Supabase SQL Editor before using `PATCH /reports/{report_id}`.
-
-```sql
-ALTER TABLE maintenance_requests ADD COLUMN IF NOT EXISTS planned_fix_note text;
-```
-
-Send `X-User-Role: landlord` and a JSON body such as `{"status": "in_progress", "planned_fix_note": "Plumber coming Monday"}`. The allowed status updates are `in_progress` and `resolved`. You can send either field on its own. Leaving the note out or sending `null` keeps the existing note. The response includes the updated report and its new `updated_at` timestamp.
-
-The endpoint returns `403` for other roles or a missing role header, `422` for an invalid status or an empty update, and `404` if the report ID does not exist. The role header is a placeholder until login is implemented.
-
-## What Works So Far
-
-- FastAPI backend starts and the `/health` endpoint responds.
-- `POST /reports` creates an open maintenance report.
-- `GET /reports` returns a unit's active reports.
-- Next.js frontend submits reports, loads active reports, and opens report details through the existing backend APIs.
-- Supabase project is set up with the initial database schema.
-- Backend connects to Supabase through the session pooler (/health/db).
-
-## What Does Not Work Yet
-
-- Login and server-enforced unit/property access, notifications, request chat, attachments, and complete status-history preservation.
-
-## Frontend verification
-
-```bash
-cd frontend
-npm test
-npm run build
-```
-
-The frontend tests check status labels, submission timestamps, and API error messages. CI runs them before the frontend build. See `docs/sprint5-frontend-verification.md` for the proxy integration check and its limits.
-
-
+| Team member | Contributions |
+| --- | --- |
+| Yifei Tian | Connected the backend to Supabase and fixed the connection setup. Wrote the landlord update endpoint, the tenant profile form, and the landlord demo controls. |
+| Bakhtiyor Alimov | Set up the FastAPI backend with the /health endpoint, built POST /reports, and set up CI. Reviewed backend PRs. |
+| Dylan Do | Built GET /reports/{id} so a single report and its status can be viewed. |
+| Edward Cho | Built GET /reports for a unit's active reports, kept the README up to date, and cleaned up the Python cache files. |
+| Akshay Ramkumar | Set up the Next.js frontend and built the report screens (submit, active list, details) and the frontend tests. |
 
 ## GenAI Usage
 
@@ -180,7 +87,7 @@ Generative AI was used by some team members this sprint for coding, debugging, a
 | --- | --- | --- |
 | Bakhtiyor Alimov | Cursor, to draft POST /reports and the blank-description test. | Write a FastAPI POST /reports endpoint. The body has description and unit_id. Reject a blank description with 400 and the message "Description is required." Insert into maintenance_requests with status Submitted and a server-set submitted_at, and return the new row. Add one pytest that posts a blank description and expects 400, without needing a database connection. |
 | Yifei Tian | ChatGPT was used for coding, debugging, and making a good prompt for Codex for issues that needed resolving. | Codex made a patch endpoint so landlords are able to modify entries of reports' statuses. It also helped debug the Supabase connection and test to see if the connection was working. Transcript: https://chatgpt.com/share/6b0116ea-3ae0-83ea-b5ae-83d4c4524022 |
-| Akshay Ramkumar | Frontend tests and web layout. | Prompts not yet listed. |
+| Akshay Ramkumar | Frontend tests and web layout. | |
 | Edward Cho | Assistance with writing tests for GET /reports only. | To get help create a pytest test for the GET /reports endpoint. |
 
 The prompts above are as originally written. Some were written before POST /reports was fixed to match the Supabase schema, so they mention the old status "Submitted" and a submitted_at column. The database now uses the statuses open, in_progress, and resolved, and the timestamp column is created_at.
