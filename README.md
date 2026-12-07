@@ -120,6 +120,10 @@ On macOS/Linux, use `RUN_SUPABASE_TESTS=1 .venv/bin/python -B -m pytest`. The in
 
 At http://localhost:3000, enter an existing test unit UUID and tenant UUID. Select **Load active reports** to list that unit’s active issues. Enter a title and description and select **Submit report**; after a successful API response, the form clears and the active list refreshes. Open a list item to read its latest status, submission date, and planned fix. Blank fields are rejected and failed requests show an error; a failed submission keeps the entered text.
 
+To create a tenant profile, enter an existing test unit UUID and a full name, then select **Create tenant profile**. The frontend fills the tenant UUID with the ID returned by `POST /profiles`.
+
+To update a report from the frontend, open it and select **Landlord demo mode**. Change the status, edit the planned fix note, or do both, then select **Save update**. The active list refreshes and hides resolved reports. Landlord demo mode sends the existing role header and is for local testing only.
+
 The database uses `open`, `in_progress`, and `resolved`. The UI displays these as Submitted, In progress, and Resolved without changing API/database values. The list endpoint does not return a title, so the list uses the description as its link label.
 
 **Current limit:** manually entered UUIDs are test context, not login. The backend does not yet enforce unit membership, and the landlord role header remains a placeholder. Do not use this prototype with private tenant data. These stories remain partial until US1 is implemented. Chat, attachments, notifications, and status-history preservation are not added by this PR.

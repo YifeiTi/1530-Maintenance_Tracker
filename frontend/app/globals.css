@@ -53,12 +53,15 @@ a:focus-visible { outline: 3px solid #245e65; outline-offset: 5px; }
 .identity-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 label { display: block; font-weight: 700; margin-bottom: 18px; }
 .field-hint { display: block; font-size: 13px; font-weight: 400; margin-top: 4px; }
-input, textarea { display: block; width: 100%; padding: 12px; border: 1px solid #7c8e9c; border-radius: 5px; font: inherit; margin-top: 8px; color: #172b3a; background: white; }
+input, textarea, select { display: block; width: 100%; padding: 12px; border: 1px solid #7c8e9c; border-radius: 5px; font: inherit; margin-top: 8px; color: #172b3a; background: white; }
 textarea { resize: vertical; }
 button { border: 0; border-radius: 5px; padding: 12px 18px; background: #245e65; color: white; font: inherit; font-weight: 700; cursor: pointer; }
 button:hover { background: #19474d; }
 button:disabled { opacity: .65; cursor: wait; }
-input:focus-visible, textarea:focus-visible, button:focus-visible { outline: 3px solid #245e65; outline-offset: 3px; }
+input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-visible { outline: 3px solid #245e65; outline-offset: 3px; }
+.demo-form { border-top: 1px solid #d5dee5; margin-top: 20px; padding-top: 20px; }
+.demo-mode { display: flex; align-items: center; gap: 8px; }
+.demo-mode input { width: auto; margin: 0; }
 .report-list { list-style: none; padding: 0; margin: 0; }
 .report-list li { border-bottom: 1px solid #d5dee5; padding: 16px 0; }
 .report-list li:first-child { padding-top: 0; }
