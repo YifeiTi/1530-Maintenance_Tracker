@@ -3,7 +3,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.db import DatabaseConfigurationError, check_connection
-from app.requests.routes import router as request_router
+from app.reports.routes import router as request_router
 
 app = FastAPI()
 app.include_router(request_router)
